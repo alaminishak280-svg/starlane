@@ -4,8 +4,8 @@
 // number: every credit, trophy and log line was earned by the sim.
 import { STATION } from './config.js';
 import { anomalyTick, effectsTick, scanPulse, surveyTick } from './scan.js';
-import { refuelTick, stormTick, surveyedCount } from './sector.js';
-import { autopilotStep, clearAutopilot, setAutopilot, thrustStep } from './ship.js';
+import { buyUpgrade, dockedAtGate, refuelTick, stormTick, surveyedCount } from './sector.js';
+import { autopilotStep, setAutopilot, thrustStep } from './ship.js';
 
 const STEP = 1 / 60;
 
@@ -112,10 +112,41 @@ function stageAction(game) {
   return { ok: Object.values(checks).every(Boolean), checks, credits: Math.round(state.credits) };
 }
 
-// Mid-survey: 9 worlds done, the gate discovered, the ring half-full
-// at Nara Prime.
+// Docked at Orion Gate: 7 worlds done, Big Tank bought, the tank
+// refilling — the upgrades panel and the refuel economy on screen.
+// The old staging showed a second survey ring; the upgrades were
+// invisible in every screenshot, and they are a whole game system.
 function stagePlay(game) {
   const base = stageAction(game);
+  if (!base.ok) return base;
+  const state = game.state;
+  const flew = flyTo(game, { x: STATION.x, y: STATION.y, kind: 'station', ref: null, arrive: 60 }, 'Orion Gate');
+  if (!flew.ok) return { ok: false, ...flew };
+  if (!dockedAtGate(state)) return { ok: false, where: 'not docked at Orion Gate' };
+  if (!buyUpgrade(state, 0)) return { ok: false, where: 'Big Tank purchase failed' };
+  const filled = runUntil(
+    game,
+    (s) => s.ship.fuel >= s.ship.maxFuel - 1 || s.credits < 1,
+    30,
+    () => ({ refuel: true }),
+  );
+  if (!filled.ok) return { ok: false, where: 'refuel to full at Orion Gate' };
+  const checks = {
+    surveyed7: surveyedCount(state) === 7,
+    docked: dockedAtGate(state),
+    tankOwned: state.upgrades[0].owned,
+    tankBigger: state.ship.maxFuel === 160,
+    fuelNearFull: state.ship.fuel >= state.ship.maxFuel - 1,
+    creditsPositive: state.credits > 0,
+    playing: state.screen === 'playing',
+  };
+  return { ok: Object.values(checks).every(Boolean), checks, credits: Math.round(state.credits) };
+}
+
+// The finish: from the Gate, the last five worlds, the gate anomaly
+// on the way, every trophy lit, mission complete.
+function stageEnd(game) {
+  const base = stagePlay(game);
   if (!base.ok) return base;
   for (const name of ['Morvain', 'Ilya-9']) {
     const r = surveyPlanet(game, name);
@@ -123,30 +154,6 @@ function stagePlay(game) {
   }
   const gate = flyToAnomaly(game, 'gate');
   if (!gate.ok) return { ok: false, ...gate };
-  const state = game.state;
-  const nara = state.planets.find((p) => p.name === 'Nara Prime');
-  const flew = flyTo(game, { x: nara.x, y: nara.y, kind: 'planet', ref: nara, arrive: nara.r + 34 }, 'Nara Prime');
-  if (!flew.ok) return { ok: false, ...flew };
-  // Teleporting would leave a stale docked flag; the fly-in already
-  // cleared it, but say so explicitly — the play frame must be clean.
-  state.docked = false;
-  clearAutopilot(state);
-  scanPulse(state);
-  const half = runUntil(game, () => state.survey && state.survey.progress >= 0.5, 6, () => ({ survey: true }));
-  if (!half.ok) return { ok: false, where: 'survey ring half-full at Nara Prime' };
-  const checks = {
-    surveyed9: surveyedCount(state) === 9,
-    ringHalf: !!state.survey && state.survey.progress >= 0.45 && state.survey.progress < 0.9,
-    atNara: state.survey && state.survey.planet.name === 'Nara Prime',
-    gateFound: state.anomalies.find((a) => a.id === 'gate').found,
-  };
-  return { ok: Object.values(checks).every(Boolean), checks, credits: Math.round(state.credits) };
-}
-
-// The finish: all 12 worlds, every trophy lit, mission complete.
-function stageEnd(game) {
-  const base = stagePlay(game);
-  if (!base.ok) return base;
   for (const name of ['Nara Prime', 'Thessaly', 'Ostrum']) {
     const r = surveyPlanet(game, name);
     if (!r.ok) return { ok: false, ...r };

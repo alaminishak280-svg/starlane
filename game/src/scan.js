@@ -62,6 +62,7 @@ function completeSurvey(state, planet) {
   const pay = Math.round(planet.tonnes * ore.value);
   state.credits += pay;
   state.oreTonnes += planet.tonnes;
+  state.cargo[planet.ore] += planet.tonnes;
   state.surveyedCount = surveyedCount(state);
   // A survey pings the chart: a scan pulse marks the moment.
   state.scanPulses.push({ x: planet.x, y: planet.y, r: planet.r, max: planet.r + 90 });

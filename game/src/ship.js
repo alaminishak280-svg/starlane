@@ -138,6 +138,14 @@ function integrate(state, dt) {
     ship.y = STATION.y + (sdy / sd) * smin;
     ship.vx *= 0.6; ship.vy *= 0.6;
   }
+  // The flight trail: one point every few px, the last 40 kept.
+  // Both the live loop and the staged shots move through integrate().
+  const trail = state.trail;
+  const lastPt = trail[trail.length - 1];
+  if (!lastPt || Math.hypot(ship.x - lastPt.x, ship.y - lastPt.y) >= 8) {
+    trail.push({ x: ship.x, y: ship.y });
+    if (trail.length > 40) trail.shift();
+  }
 }
 
 export function setAutopilot(state, x, y, kind, ref, arrive) {

@@ -37,6 +37,8 @@ export function createGame(mode, seed = 1, dateLabel = '') {
     stormOn: mode === 'expedition',
     credits: 0,
     oreTonnes: 0,
+    cargo: [0, 0, 0, 0, 0, 0], // tonnes banked per ore, in ORES order
+    trail: [], // recent ship positions — the flight trail on screen
     discoveries: 0,
     scans: 0,
     surveyedCount: 0,

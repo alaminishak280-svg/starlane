@@ -37,3 +37,12 @@ node serve.ts   # then open http://localhost:8080
 ```
 
 Screenshots live in `screenshots/` (cover first). The dossier builds with `MAKEFUN_OUTPUT_DIR=out node main.ts`.
+
+## Screenshots
+
+1. **Cover — mid-game:** 7 of 12 worlds surveyed, the Ancient Beacon discovery banner landing, the ship at Xanthe with a scan pulse ringing out, the storm wall at the left edge.
+2. **Docked at Orion Gate:** Big Tank bought (max fuel 100 → 160), the tank refilling, the upgrades panel open — the refuel and upgrade economy on screen.
+3. **Mission complete:** 12 of 12 worlds, every trophy lit, final credits and ore.
+4. **Title screen:** both modes, the six-ore legend, controls.
+
+Worlds have seeded surface detail (craters, bands) and Thessaly wears a ring; the ship leaves a fading flight trail; the three systems are named on the chart; the cargo strip along the bottom shows all six ores with the tonnes banked.
